@@ -16,7 +16,7 @@ public class Admin {
             System.out.println("         ADMIN MENU");
             System.out.println("==============================");
             System.out.println("1. View Users");
-            System.out.println("2. Approve Users"); // 👈 NEW OPTION
+            System.out.println("2. Approve Users");
             System.out.println("3. View Products");
             System.out.println("4. Add Product");
             System.out.println("5. Update Inventory");
@@ -31,14 +31,14 @@ public class Admin {
                 System.out.print("Enter choice: ");
             }
             choice = sc.nextInt();
-            sc.nextLine(); // consume newline
+            sc.nextLine();
 
             switch (choice) {
                 case 1:
                     viewUsers();
                     break;
                 case 2:
-                    approveUsers(); // 👈 NEW METHOD
+                    approveUsers();
                     break;
                 case 3:
                     viewProducts();
@@ -80,9 +80,7 @@ public class Admin {
         }
     }
 
-    // ========================
-    // 2️⃣ Approve Users (NEW)
-    // ========================
+
     private void approveUsers() {
         String qry = "SELECT * FROM tbl_user WHERE u_status = 'Pending'";
         List<Map<String, Object>> pendingUsers = db.fetchRecords(qry);
@@ -119,9 +117,7 @@ public class Admin {
         System.out.println("✅ User ID " + userId + " has been approved!");
     }
 
-    // ========================
-    // 3️⃣ View Products
-    // ========================
+
     private void viewProducts() {
         String qry = "SELECT * FROM tbl_product";
         List<Map<String, Object>> products = db.fetchRecords(qry);
@@ -137,9 +133,7 @@ public class Admin {
         }
     }
 
-    // ========================
-    // 4️⃣ Add Product
-    // ========================
+
     private void addProduct() {
         System.out.println("\n--- ADD PRODUCT ---");
 
@@ -198,9 +192,7 @@ public class Admin {
         System.out.println("✅ Inventory updated successfully.");
     }
 
-    // ========================
-    // 6️⃣ View Orders
-    // ========================
+
     private void viewOrders() {
         String qry = "SELECT * FROM tbl_order";
         List<Map<String, Object>> orders = db.fetchRecords(qry);

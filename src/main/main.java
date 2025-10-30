@@ -75,7 +75,7 @@ public class main {
                     System.out.print("Enter Email: ");
                     String email = sc.next();
 
-                    // Check if email already exists
+                    
                     while (true) {
                         String qryEmail = "SELECT * FROM tbl_user WHERE u_email = ?";
                         List<Map<String, Object>> resultEmail = con.fetchRecords(qryEmail, email);
@@ -99,8 +99,13 @@ public class main {
                     }
 
                     String userType = (typeChoice == 1) ? "Admin" : "Cashier";
+                    
+                    String hashedPassword = con.hashPassword(pass);
                     String sql = "INSERT INTO tbl_user (u_name, u_email, u_type, u_status, u_pass) VALUES (?, ?, ?, ?, ?)";
-                    con.addRecord(sql, name, email, userType, "Pending", pass);
+                    con.addRecord(sql, name, email, userType, "Pending", hashedPassword);
+                    
+                    
+                    
 
                     System.out.println("✅ Registration complete! Wait for admin approval.");
                     break;
@@ -122,4 +127,5 @@ public class main {
         System.out.println("Thank you! Program ended.");
         sc.close();
     }
+    
 }

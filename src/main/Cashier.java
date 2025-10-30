@@ -54,7 +54,7 @@ public class Cashier {
         } while (choice != 6);
     }
 
-    // ✅ Show all products (aligned display)
+ 
     private void viewProducts() {
         String qry = "SELECT * FROM tbl_product";
         List<Map<String, Object>> products = db.fetchRecords(qry);
@@ -77,7 +77,7 @@ public class Cashier {
         }
     }
 
-    // ✅ Create new order
+   
     private void createOrder(int userId) {
         try {
             System.out.print("Enter Product ID: ");
@@ -129,7 +129,7 @@ public class Cashier {
 
         } catch (InputMismatchException e) {
             System.out.println("⚠️ Invalid input. Please enter numbers only.");
-            sc.nextLine(); // clear scanner buffer
+            sc.nextLine();
         }
     }
 
@@ -154,7 +154,7 @@ public class Cashier {
         }
     }
 
-    // ✅ Cancel an order (and restore stock)
+    
     private void cancelOrder(int userId) {
         System.out.print("Enter Order ID to cancel: ");
         int oid = sc.nextInt();
@@ -179,7 +179,7 @@ public class Cashier {
         System.out.println("✅ Order cancelled and stock restored!");
     }
 
-    // ✅ View total sales by this cashier
+   
     private void viewTotalSales(int userId) {
         String qry = "SELECT SUM(o_total) AS total_sales FROM tbl_order WHERE u_id = ?";
         List<Map<String, Object>> result = db.fetchRecords(qry, userId);
