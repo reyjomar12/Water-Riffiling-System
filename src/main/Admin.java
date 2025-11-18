@@ -1,7 +1,7 @@
 package main;
 
 import config.config;
-import java.util.*;
+import java.util.Scanner;
 
 public class Admin {
 
@@ -26,7 +26,7 @@ public class Admin {
             System.out.print("Enter choice: ");
 
             while (!sc.hasNextInt()) {
-                System.out.println("❌ Invalid input. Please enter a number.");
+                System.out.println("Invalid input. Please enter a number.");
                 sc.next();
                 System.out.print("Enter choice: ");
             }
@@ -53,50 +53,32 @@ public class Admin {
                     viewOrders();
                     break;
                 case 7:
-                    System.out.println("👋 Logging out...");
+                    System.out.println("Logging out...");
                     break;
                 default:
-                    System.out.println("⚠️ Invalid choice. Try again.");
+                    System.out.println("Invalid choice. Try again.");
             }
 
         } while (choice != 7);
     }
 
-    // ========================
-    // 1️⃣ View Users
-    // ========================
     private void viewUsers() {
-        String qry = "SELECT * FROM tbl_user";
-        List<Map<String, Object>> users = db.fetchRecords(qry);
+        String query = "SELECT u_id, u_name, u_email, u_type, u_status FROM tbl_user";
+        String[] headers = {"ID", "Name", "Email", "Type", "Status"};
+        String[] columns = {"u_id", "u_name", "u_email", "u_type", "u_status"};
 
-        System.out.println("\n--- USER LIST ---");
-        if (users.isEmpty()) {
-            System.out.println("No users found.");
-        } else {
-            for (Map<String, Object> u : users) {
-                System.out.printf("ID: %-5s | Name: %-15s | Type: %-10s | Status: %-10s%n",
-                        u.get("u_id"), u.get("u_name"), u.get("u_type"), u.get("u_status"));
-            }
-        }
+        config conf = new config();
+        conf.viewRecords(query, headers, columns);
     }
-
 
     private void approveUsers() {
         String qry = "SELECT * FROM tbl_user WHERE u_status = 'Pending'";
-        List<Map<String, Object>> pendingUsers = db.fetchRecords(qry);
+        config conf = new config();
+        conf.viewRecords(qry,
+                new String[]{"ID", "Name", "Email", "Type"},
+                new String[]{"u_id", "u_name", "u_email", "u_type"});
 
-        System.out.println("\n--- PENDING USERS ---");
-        if (pendingUsers.isEmpty()) {
-            System.out.println("✅ No pending users to approve.");
-            return;
-        }
-
-        for (Map<String, Object> u : pendingUsers) {
-            System.out.printf("ID: %-5s | Name: %-15s | Email: %-20s | Type: %-10s%n",
-                    u.get("u_id"), u.get("u_name"), u.get("u_email"), u.get("u_type"));
-        }
-
-        System.out.print("\nEnter User ID to approve (0 to cancel): ");
+        System.out.print("Enter User ID to approve (0 to cancel): ");
         while (!sc.hasNextInt()) {
             System.out.println("Invalid input. Enter a valid ID number.");
             sc.next();
@@ -107,32 +89,24 @@ public class Admin {
         sc.nextLine();
 
         if (userId == 0) {
-            System.out.println("❌ Action cancelled.");
+            System.out.println("Action cancelled.");
             return;
         }
 
         String updateQry = "UPDATE tbl_user SET u_status = 'Approved' WHERE u_id = ?";
         db.updateRecord(updateQry, userId);
 
-        System.out.println("✅ User ID " + userId + " has been approved!");
+        System.out.println("User ID " + userId + " has been approved!");
     }
-
 
     private void viewProducts() {
-        String qry = "SELECT * FROM tbl_product";
-        List<Map<String, Object>> products = db.fetchRecords(qry);
+        String query = "SELECT p_id, p_name, p_quan, p_price FROM tbl_product";
+        String[] headers = {"ID", "Name", "Quantity", "Price"};
+        String[] columns = {"p_id", "p_name", "p_quan", "p_price"};
 
-        System.out.println("\n--- PRODUCT LIST ---");
-        if (products.isEmpty()) {
-            System.out.println("No products found.");
-        } else {
-            for (Map<String, Object> p : products) {
-                System.out.printf("ID: %-5s | Name: %-15s | Quantity: %-5s | Price: ₱%-8s%n",
-                        p.get("s_pid"), p.get("s_name"), p.get("s_quan"), p.get("s_price"));
-            }
-        }
+        config conf = new config();
+        conf.viewRecords(query, headers, columns);
     }
-
 
     private void addProduct() {
         System.out.println("\n--- ADD PRODUCT ---");
@@ -155,17 +129,14 @@ public class Admin {
             System.out.print("Enter quantity: ");
         }
         int qty = sc.nextInt();
-        sc.nextLine(); // consume newline
+        sc.nextLine();
 
-        String qry = "INSERT INTO tbl_product (s_name, s_price, s_quan) VALUES (?, ?, ?)";
+        String qry = "INSERT INTO tbl_product (p_name, p_price, p_quan) VALUES (?, ?, ?)";
         db.addRecord(qry, pname, price, qty);
 
-        System.out.println("✅ Product added successfully.");
+        System.out.println("Product added successfully.");
     }
 
-    // ========================
-    // 5️⃣ Update Inventory
-    // ========================
     private void updateInventory() {
         System.out.println("\n--- UPDATE INVENTORY ---");
 
@@ -186,25 +157,18 @@ public class Admin {
         int qty = sc.nextInt();
         sc.nextLine();
 
-        String qry = "UPDATE tbl_product SET s_quan = ? WHERE s_pid = ?";
+        String qry = "UPDATE tbl_product SET p_quan = ? WHERE p_id = ?";
         db.updateRecord(qry, qty, pid);
 
-        System.out.println("✅ Inventory updated successfully.");
+        System.out.println("Inventory updated successfully.");
     }
 
-
     private void viewOrders() {
-        String qry = "SELECT * FROM tbl_order";
-        List<Map<String, Object>> orders = db.fetchRecords(qry);
+        String query = "SELECT o_id, p_id, u_id, o_quantity, o_total, o_date FROM tbl_order";
+        String[] headers = {"Order ID", "Product ID", "User ID", "Quantity", "Total", "Date"};
+        String[] columns = {"o_id", "p_id", "u_id", "o_quantity", "o_total", "o_date"};
 
-        System.out.println("\n--- ORDER LIST ---");
-        if (orders.isEmpty()) {
-            System.out.println("No orders found.");
-        } else {
-            for (Map<String, Object> o : orders) {
-                System.out.printf("Order ID: %-5s | Product ID: %-5s | User ID: %-5s | Qty: %-5s | Total: ₱%-8s%n",
-                        o.get("o_id"), o.get("p_id"), o.get("u_id"), o.get("o_quantity"), o.get("o_total"));
-            }
-        }
+        config conf = new config();
+        conf.viewRecords(query, headers, columns);
     }
 }

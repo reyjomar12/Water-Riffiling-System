@@ -28,6 +28,7 @@ public class main {
             System.out.println("2. Register");
             System.out.println("3. Exit");
             System.out.print("Enter choice: ");
+            
             while (!sc.hasNextInt()) {
                 System.out.println("Invalid input. Please enter a number only.");
                 sc.next();
@@ -41,29 +42,30 @@ public class main {
                     System.out.print("Enter Password: ");
                     String pas = sc.next();
 
+                    String hashedLoginPassword = con.hashPassword(pas);
+
                     String qry = "SELECT * FROM tbl_user WHERE u_email = ? AND u_pass = ?";
-                    List<Map<String, Object>> result = con.fetchRecords(qry, em, pas);
+                    List<Map<String, Object>> result = con.fetchRecords(qry, em, hashedLoginPassword);
 
                     if (result.isEmpty()) {
-                        System.out.println("❌ Invalid login credentials!");
+                        System.out.println("Invalid login credentials!");
                     } else {
                         Map<String, Object> user = result.get(0);
                         String stat = user.get("u_status").toString();
                         String type = user.get("u_type").toString();
 
                         if (stat.equalsIgnoreCase("Pending")) {
-                            System.out.println("⚠️  Account is pending. Contact the admin!");
+                            System.out.println("Account is pending. Contact the admin!");
                         } else {
-                            System.out.println("✅ Login successful! Welcome, " + user.get("u_name"));
+                            System.out.println("Login successful! Welcome, " + user.get("u_name"));
 
-                            // Launch the correct dashboard
                             if (type.equalsIgnoreCase("Admin")) {
                                 Admin admin = new Admin();
-                                admin.admin(); // open admin menu
+                                admin.admin();
                             } else if (type.equalsIgnoreCase("Cashier")) {
                                 Cashier cashier = new Cashier();
                                 int userId = Integer.parseInt(user.get("u_id").toString());
-                                cashier.cashier(userId); // open cashier menu
+                                cashier.cashier(userId);
                             }
                         }
                     }
@@ -75,7 +77,6 @@ public class main {
                     System.out.print("Enter Email: ");
                     String email = sc.next();
 
-                    
                     while (true) {
                         String qryEmail = "SELECT * FROM tbl_user WHERE u_email = ?";
                         List<Map<String, Object>> resultEmail = con.fetchRecords(qryEmail, email);
@@ -99,19 +100,16 @@ public class main {
                     }
 
                     String userType = (typeChoice == 1) ? "Admin" : "Cashier";
-                    
                     String hashedPassword = con.hashPassword(pass);
+
                     String sql = "INSERT INTO tbl_user (u_name, u_email, u_type, u_status, u_pass) VALUES (?, ?, ?, ?, ?)";
                     con.addRecord(sql, name, email, userType, "Pending", hashedPassword);
-                    
-                    
-                    
 
-                    System.out.println("✅ Registration complete! Wait for admin approval.");
+                    System.out.println("Registration complete! Wait for admin approval.");
                     break;
 
                 case 3:
-                    System.out.println("👋 Exiting system. Goodbye!");
+                    System.out.println("Exiting system. Goodbye!");
                     System.exit(0);
                     break;
 
@@ -127,5 +125,5 @@ public class main {
         System.out.println("Thank you! Program ended.");
         sc.close();
     }
-    
+
 }

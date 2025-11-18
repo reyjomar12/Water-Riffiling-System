@@ -5,8 +5,8 @@ import java.util.*;
 
 public class Cashier {
 
-    Scanner sc = new Scanner(System.in);
-    config db = new config();
+    private Scanner sc = new Scanner(System.in);
+    private config db = new config();
 
     public void cashier(int userId) {
         int choice;
@@ -32,7 +32,7 @@ public class Cashier {
                     viewProducts();
                     break;
                 case 2:
-                    createOrder(userId);
+                    createOrderSession(userId);
                     break;
                 case 3:
                     viewOrders(userId);
@@ -44,151 +44,139 @@ public class Cashier {
                     viewTotalSales(userId);
                     break;
                 case 6:
-                    System.out.println("👋 Logging out...");
+                    System.out.println("Logging out...");
                     break;
                 default:
-                    System.out.println("⚠️ Invalid choice. Try again.");
-                    break;
+                    System.out.println("Invalid choice. Try again.");
             }
 
         } while (choice != 6);
     }
 
- 
     private void viewProducts() {
-        String qry = "SELECT * FROM tbl_product";
-        List<Map<String, Object>> products = db.fetchRecords(qry);
+        String query = "SELECT p_id, p_name, p_quan, p_price FROM tbl_product";
+        String[] headers = {"ID", "Name", "Quantity", "Price"};
+        String[] columns = {"p_id", "p_name", "p_quan", "p_price"};
 
-        if (products.isEmpty()) {
-            System.out.println("\n⚠️ No products found in inventory!");
-            return;
-        }
-
-        System.out.println("\n--- PRODUCT LIST ---");
-        System.out.printf("%-5s %-20s %-10s %-10s%n", "ID", "Name", "Quantity", "Price");
-        System.out.println("------------------------------------------------------");
-
-        for (Map<String, Object> p : products) {
-            System.out.printf("%-5s %-20s %-10s ₱%-10s%n",
-                    p.get("s_pid"),
-                    p.get("s_name"),
-                    p.get("s_quan"),
-                    p.get("s_price"));
-        }
+        db.viewRecords(query, headers, columns);
     }
 
-   
-    private void createOrder(int userId) {
+    private void createOrderSession(int userId) {
+        System.out.println("\n=== CREATE ORDER SESSION ===");
+
+        boolean continueOrdering = true;
+
+        while (continueOrdering) {
+            System.out.println("\nAVAILABLE PRODUCTS");
+            viewProducts();
+
+            createSingleOrder(userId);
+
+            System.out.print("\nAdd another item? (Y/N): ");
+            char again = sc.next().charAt(0);
+
+            if (again != 'Y' && again != 'y') {
+                continueOrdering = false;
+            }
+        }
+
+        System.out.println("\nOrder session completed!");
+    }
+
+    private void createSingleOrder(int userId) {
         try {
-            System.out.print("Enter Product ID: ");
+            System.out.print("\nEnter Product ID: ");
             int pid = sc.nextInt();
             System.out.print("Enter Quantity: ");
             int qty = sc.nextInt();
 
-            String prodQry = "SELECT * FROM tbl_product WHERE s_pid = ?";
-            List<Map<String, Object>> product = db.fetchRecords(prodQry, pid);
+            String prodQry = "SELECT * FROM tbl_product WHERE p_id = " + pid;
+            List<Map<String, Object>> product = db.fetchRecords(prodQry);
 
             if (product.isEmpty()) {
-                System.out.println("❌ Product not found!");
+                System.out.println("Product not found!");
                 return;
             }
 
             Map<String, Object> p = product.get(0);
-            String name = p.get("s_name").toString();
-            int stock = Integer.parseInt(p.get("s_quan").toString());
-            double price = Double.parseDouble(p.get("s_price").toString());
+            String name = p.get("p_name").toString();
+            int stock = Integer.parseInt(p.get("p_quan").toString());
+            double price = Double.parseDouble(p.get("p_price").toString());
 
             if (qty > stock) {
-                System.out.println("⚠️ Not enough stock! Available: " + stock);
+                System.out.println("Not enough stock! Available: " + stock);
                 return;
             }
 
             double total = price * qty;
 
-            System.out.println("\n🧾 ORDER SUMMARY");
+            System.out.println("\nITEM SUMMARY");
             System.out.println("Product: " + name);
             System.out.println("Quantity: " + qty);
-            System.out.println("Unit Price: ₱" + price);
             System.out.println("Total: ₱" + total);
 
-            System.out.print("Confirm Order? (Y/N): ");
+            System.out.print("Confirm this item? (Y/N): ");
             char confirm = sc.next().charAt(0);
             if (confirm != 'Y' && confirm != 'y') {
-                System.out.println("❌ Order cancelled.");
+                System.out.println("Item cancelled.");
                 return;
             }
 
-            String orderQry = "INSERT INTO tbl_order (p_id, u_id, o_quantity, o_total, o_date) VALUES (?, ?, ?, ?, datetime('now'))";
-            db.addRecord(orderQry, pid, userId, qty, total);
+            String orderQry = "INSERT INTO tbl_order (p_id, u_id, o_quantity, o_total, o_date) " +
+                    "VALUES (" + pid + ", " + userId + ", " + qty + ", " + total + ", datetime('now'))";
+            db.addRecord(orderQry);
 
-            String updateStock = "UPDATE tbl_product SET s_quan = s_quan - ? WHERE s_pid = ?";
-            db.updateRecord(updateStock, qty, pid);
+            String updateStock = "UPDATE tbl_product SET p_quan = p_quan - " + qty + " WHERE p_id = " + pid;
+            db.updateRecord(updateStock);
 
-            System.out.println("✅ Order placed successfully!");
-            System.out.println("🧾 Receipt: " + name + " x" + qty + " = ₱" + total);
+            System.out.println("Item order added.");
 
         } catch (InputMismatchException e) {
-            System.out.println("⚠️ Invalid input. Please enter numbers only.");
+            System.out.println("Invalid input. Numbers only.");
             sc.nextLine();
         }
     }
 
-    // ✅ View cashier’s own orders
     private void viewOrders(int userId) {
-        String qry = "SELECT o.o_id, p.s_name, o.o_quantity, o.o_total, o.o_date " +
-                     "FROM tbl_order o JOIN tbl_product p ON o.p_id = p.s_pid WHERE o.u_id = ?";
-        List<Map<String, Object>> orders = db.fetchRecords(qry, userId);
+        String query = "SELECT o.o_id, p.p_name, o.o_quantity, o.o_total, o.o_date " +
+                "FROM tbl_order o JOIN tbl_product p ON o.p_id = p.p_id " +
+                "WHERE o.u_id = " + userId;
+        String[] headers = {"Order ID", "Product", "Quantity", "Total", "Date"};
+        String[] columns = {"o_id", "p_name", "o_quantity", "o_total", "o_date"};
 
-        if (orders.isEmpty()) {
-            System.out.println("\n📭 No orders found.");
-            return;
-        }
-
-        System.out.println("\n--- YOUR ORDERS ---");
-        for (Map<String, Object> o : orders) {
-            System.out.println("Order ID: " + o.get("o_id") +
-                    " | Product: " + o.get("s_name") +
-                    " | Quantity: " + o.get("o_quantity") +
-                    " | Total: ₱" + o.get("o_total") +
-                    " | Date: " + o.get("o_date"));
-        }
+        db.viewRecords(query, headers, columns);
     }
 
-    
     private void cancelOrder(int userId) {
         System.out.print("Enter Order ID to cancel: ");
         int oid = sc.nextInt();
 
-        String checkQry = "SELECT * FROM tbl_order WHERE o_id = ? AND u_id = ?";
-        List<Map<String, Object>> result = db.fetchRecords(checkQry, oid, userId);
+        String checkQry = "SELECT * FROM tbl_order WHERE o_id = " + oid + " AND u_id = " + userId;
+        List<Map<String, Object>> result = db.fetchRecords(checkQry);
 
         if (result.isEmpty()) {
-            System.out.println("❌ Order not found or not yours!");
+            System.out.println("Order not found or not yours!");
             return;
         }
 
         int pid = Integer.parseInt(result.get(0).get("p_id").toString());
         int qty = Integer.parseInt(result.get(0).get("o_quantity").toString());
 
-        String deleteQry = "DELETE FROM tbl_order WHERE o_id = ?";
-        db.updateRecord(deleteQry, oid);
+        db.updateRecord("DELETE FROM tbl_order WHERE o_id = " + oid);
+        db.updateRecord("UPDATE tbl_product SET p_quan = p_quan + " + qty + " WHERE p_id = " + pid);
 
-        String restoreStock = "UPDATE tbl_product SET s_quan = s_quan + ? WHERE s_pid = ?";
-        db.updateRecord(restoreStock, qty, pid);
-
-        System.out.println("✅ Order cancelled and stock restored!");
+        System.out.println("Order cancelled and stock restored.");
     }
 
-   
     private void viewTotalSales(int userId) {
-        String qry = "SELECT SUM(o_total) AS total_sales FROM tbl_order WHERE u_id = ?";
-        List<Map<String, Object>> result = db.fetchRecords(qry, userId);
+        String qry = "SELECT SUM(o_total) AS total_sales FROM tbl_order WHERE u_id = " + userId;
+        List<Map<String, Object>> result = db.fetchRecords(qry);
 
         double total = 0;
         if (!result.isEmpty() && result.get(0).get("total_sales") != null) {
             total = Double.parseDouble(result.get(0).get("total_sales").toString());
         }
 
-        System.out.println("\n💰 Total Sales by You: ₱" + total);
+        System.out.println("\nYour Total Sales: ₱" + total);
     }
 }

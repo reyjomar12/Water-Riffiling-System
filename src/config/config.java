@@ -1,32 +1,30 @@
-/*
- * To change this license header, choose License Headers in Project Properties.
- * To change this template file, choose Tools | Templates
- * and open the template in the editor.
- */
+
+
 package config;
 
-import java.sql.*;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.ResultSetMetaData;
+import java.sql.SQLException;
 
-/**
- *
- * @author SCC-COLLEGE
- */
+
 public class config {
-    
     //Connection Method to SQLITE
 public static Connection connectDB() {
         Connection con = null;
         try {
             Class.forName("org.sqlite.JDBC"); // Load the SQLite JDBC driver
             con = DriverManager.getConnection("jdbc:sqlite:tableDB.db"); // Establish connection
-            //System.out.println("Connection Successful");
+            System.out.println("Connection Successful");
         } catch (Exception e) {
             System.out.println("Connection Failed: " + e);
         }
         return con;
     }
     
-    public void addRecord(String sql, Object... values) {
+public void addRecord(String sql, Object... values) {
     try (Connection conn = this.connectDB(); // Use the connectDB method
          PreparedStatement pstmt = conn.prepareStatement(sql)) {
 
@@ -59,8 +57,8 @@ public static Connection connectDB() {
         System.out.println("Error adding record: " + e.getMessage());
     }
 }
-    
-// Dynamic view method to display records from any table
+
+ // Dynamic view method to display records from any table
     public void viewRecords(String sqlQuery, String[] columnHeaders, String[] columnNames) {
         // Check that columnHeaders and columnNames arrays are the same length
         if (columnHeaders.length != columnNames.length) {
@@ -98,8 +96,7 @@ public static Connection connectDB() {
         }
     }
     
-    
-    //-----------------------------------------------
+//-----------------------------------------------
     // UPDATE METHOD
     //-----------------------------------------------
     
@@ -136,8 +133,8 @@ public static Connection connectDB() {
             System.out.println("Error updating record: " + e.getMessage());
         }
     }
-    
-    // Add this method in the config class
+
+// Add this method in the config class
 public void deleteRecord(String sql, Object... values) {
     try (Connection conn = this.connectDB();
          PreparedStatement pstmt = conn.prepareStatement(sql)) {
@@ -157,7 +154,6 @@ public void deleteRecord(String sql, Object... values) {
         System.out.println("Error deleting record: " + e.getMessage());
     }
 }
-
 
 public java.util.List<java.util.Map<String, Object>> fetchRecords(String sqlQuery, Object... values) {
     java.util.List<java.util.Map<String, Object>> records = new java.util.ArrayList<>();
@@ -187,9 +183,8 @@ public java.util.List<java.util.Map<String, Object>> fetchRecords(String sqlQuer
 
     return records;
 }
-
 // Method to hash passwords using SHA-256
-public String hashPassword(String password) {
+public static String hashPassword(String password) {
     try {
         java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
         byte[] hashedBytes = md.digest(password.getBytes(java.nio.charset.StandardCharsets.UTF_8));
@@ -207,5 +202,5 @@ public String hashPassword(String password) {
         return null;
     }
 }
-    
+
 }
